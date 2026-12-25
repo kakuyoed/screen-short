@@ -4,8 +4,10 @@ App chụp màn hình cho Windows và Mac: chụp, sửa ngay tại chỗ, lấy
 
 ## Cài đặt
 
-1. Vào tab **Actions** của repo, mở lần chạy **Tạo bản cài** mới nhất có dấu xanh. Bạn cần đăng nhập GitHub.
-2. Ở mục **Artifacts**, tải `ScreenShort-Windows` hoặc `ScreenShort-Mac`, giải nén rồi mở file bên trong. Mac chip Apple dùng bản `arm64`, Mac chip Intel dùng bản `x64`.
+1. Vào [tab Actions](https://github.com/kakuyoed/screen-short/actions/workflows/build.yml?query=branch%3Amain), mở lần chạy trên cùng. Bạn cần đăng nhập GitHub.
+2. Kéo xuống mục **Artifacts**, tải `ScreenShort-Windows` hoặc `ScreenShort-Mac`, giải nén rồi mở file bên trong. Không thấy file cần tìm thì mở lần chạy cũ hơn.
+
+**Đang dùng bản 1 (file cài hơn 100 MB)?** Gỡ bản cũ trong **Cài đặt > Ứng dụng** của Windows trước, vì hai bản giành nhau phím tắt. Cài đặt và lịch sử ảnh tự chuyển sang bản mới.
 
 App chưa có chứng chỉ ký số nên máy sẽ cảnh báo ở lần mở đầu:
 
@@ -53,18 +55,21 @@ Trên Mac, dùng ⌘ thay cho Ctrl.
 
 ## Dành cho người phát triển
 
+Cần [Node.js](https://nodejs.org) 22, [Rust](https://rustup.rs) và [các gói của Tauri](https://v2.tauri.app/start/prerequisites/).
+
 ```bash
 npm install
-npm start
+npm run dev
 ```
 
 | Lệnh | Việc |
 |---|---|
-| `npm test` | Kiểm thử phần lõi |
-| `npm run e2e` | Chạy app thật và thao tác như người dùng, cần `playwright` |
-| `npm run dist` | Đóng gói cho hệ điều hành đang dùng |
+| `npm test` | Kiểm thử phần vẽ và xuất file |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Kiểm thử phần chạy nền (chạy `npm run vendor` trước) |
+| `npm run e2e` | Chạy app thật trên Windows và thao tác như người dùng, cần `playwright-core` và biến `APP_EXE` |
+| `npm run build` | Đóng gói cho hệ điều hành đang dùng |
 
-- `src/main`: chụp, phím tắt, khay hệ thống, lưu file, lịch sử, đọc chữ.
+- `src-tauri/src`: chụp, phím tắt, khay hệ thống, lưu file, lịch sử (Rust, Tauri 2).
 - `src/renderer/core`: trình chỉnh sửa dùng chung cho lớp phủ và cửa sổ sửa.
-- `src/renderer/pages`: từng cửa sổ của app.
+- `src/renderer/pages`: từng cửa sổ của app. Việc đọc chữ nằm ở `text.js`.
 - `assets/tessdata`: bộ chữ Việt và Anh của Tesseract.
