@@ -61,6 +61,13 @@ fn open(app: &AppHandle, context: Context, title: &str, setup: impl FnOnce(Build
         .disable_drag_drop_handler();
     if let Some(dir) = &state(app).webview_dir {
         builder = builder.data_directory(dir.clone());
+        // Bài thử điều khiển app qua cổng này. Chỉ mở khi dữ liệu đã tách riêng để thử.
+        #[cfg(windows)]
+        if let Some(port) = std::env::var("SCREENSHORT_TEST_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+            builder = builder.additional_browser_args(&format!(
+                "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={port}"
+            ));
+        }
     }
     match setup(builder).build() {
         Ok(win) => Some(win),

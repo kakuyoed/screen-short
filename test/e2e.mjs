@@ -59,7 +59,7 @@ async function launch(settings = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-e2e-'));
   const saveDir = path.join(dir, 'out');
   fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({ welcomed: true, saveDir, ...settings }));
-  const env = { ...process.env, SCREENSHORT_DATA: dir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` };
+  const env = { ...process.env, SCREENSHORT_DATA: dir, SCREENSHORT_TEST_PORT: String(PORT) };
   const app = spawn(exe, [], { env, stdio: 'ignore' });
   let exited = false;
   app.on('exit', () => { exited = true; });
@@ -67,6 +67,7 @@ async function launch(settings = {}) {
   const errors = [];
   const seen = new WeakSet();
   let browser = null;
+  let trouble = '';
 
   // Đóng hết cửa sổ thì trình duyệt nhúng cũng tắt, nên phải nối lại khi cần
   async function pages() {
@@ -81,7 +82,8 @@ async function launch(settings = {}) {
     return all;
   }
   const open = async (kind) => {
-    try { return (await pages()).filter((p) => p.url().includes(`/pages/${kind}.html`)); } catch { return []; }
+    trouble = '';
+    try { return (await pages()).filter((p) => p.url().includes(`/pages/${kind}.html`)); } catch (e) { trouble = e.message.split('\n')[0]; return []; }
   };
   const run = (...args) => spawn(exe, args, { env, stdio: 'ignore' });
 
@@ -89,6 +91,7 @@ async function launch(settings = {}) {
     dir, saveDir,
     page: (kind) => until(async () => {
       for (const p of await open(kind)) if (await p.evaluate(() => document.body.dataset.ready === 'true')) return p;
+      if (trouble) throw new Error(trouble);
       return null;
     }, `cửa sổ ${kind}`, 20000),
     gone: (kind) => until(async () => !(await open(kind)).length, `đóng ${kind}`),
