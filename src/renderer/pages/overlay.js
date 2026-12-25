@@ -1,29 +1,19 @@
+import { api } from '../core/api.js';
 import { Editor } from '../core/editor.js';
 import { clampRect, emptyDoc, roundRect } from '../core/model.js';
 import { newCanvas } from '../core/render.js';
 import { createToolbar, iconButton, el } from '../core/toolbar.js';
 import { encode, saveCanvas, addToHistory, cropBase, prepareForOcr, renderResult } from '../core/output.js';
 
-const { api } = window;
 const $ = (id) => document.getElementById(id);
 const init = await api.init();
 const { settings, mode } = init;
 
-/** Ảnh từ hệ thống là BGRA, canvas cần RGBA. */
-function toCanvas({ bitmap, width, height }) {
-  const image = new ImageData(width, height);
-  const src = new Uint32Array(bitmap.buffer.slice(bitmap.byteOffset, bitmap.byteOffset + bitmap.byteLength));
-  const dst = new Uint32Array(image.data.buffer);
-  for (let i = 0; i < src.length; i++) {
-    const v = src[i];
-    dst[i] = 0xff000000 | (v & 0xff00) | ((v >> 16) & 0xff) | ((v & 0xff) << 16);
-  }
-  const canvas = newCanvas(width, height);
-  canvas.getContext('2d').putImageData(image, 0, 0);
-  return canvas;
+const base = newCanvas(init.width, init.height);
+{
+  const { buffer, byteOffset, byteLength } = await api.windowBlob();
+  base.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buffer, byteOffset, byteLength), init.width, init.height), 0, 0);
 }
-
-const base = toCanvas(init);
 const unit = init.width / init.displayWidth;
 const editor = new Editor({ canvas: $('canvas'), base, doc: emptyDoc(base.width, base.height, unit), mode: 'overlay', style: settings.style });
 let busy = false;
@@ -153,5 +143,4 @@ editor.updateCursor();
 toolbar.refresh();
 place();
 editor.paint();
-document.body.dataset.ready = 'true';
-await api.overlayPainted();
+await api.ready();

@@ -1,8 +1,9 @@
+import { api } from './api.js';
+import { buildPdf } from './pdf.js';
 import { newCanvas, renderResult } from './render.js';
 import { croppedDoc, roundRect } from './model.js';
 
-const { api } = window;
-const MIME = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const MIME = { png: 'image/png', jpg: 'image/jpeg' };
 
 export async function encode(canvas, format, quality = 92) {
   let source = canvas;
@@ -38,10 +39,12 @@ export async function saveCanvas(canvas, { ask, name, settings, unit }) {
     ({ token, format } = answer);
   }
   const payload = { token, name, format };
-  if (format === 'pdf') {
+  if (format === 'pdf' || format === 'webp') {
     const { width, height } = canvas;
     const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
-    payload.raw = { rgba: new Uint8Array(data.buffer), width, height, unit };
+    const rgba = new Uint8Array(data.buffer);
+    if (format === 'pdf') payload.bytes = await buildPdf({ rgba, width, height, unit });
+    else Object.assign(payload, { bytes: rgba, rgba: true, width, height, quality: settings.quality });
   } else {
     payload.bytes = await encode(canvas, format, settings.quality);
   }
@@ -83,9 +86,16 @@ export function prepareForOcr(source, unit) {
   const ctx = out.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, out.width, out.height);
-  ctx.filter = dark ? 'grayscale(1) invert(1)' : 'grayscale(1)';
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, pad, pad, source.width * k, source.height * k);
+  // Tự chuyển xám vì trình duyệt trên Mac không có bộ lọc của canvas
+  const image = ctx.getImageData(pad, pad, Math.round(source.width * k), Math.round(source.height * k));
+  const px = image.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const gray = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    px[i] = px[i + 1] = px[i + 2] = dark ? 255 - gray : gray;
+  }
+  ctx.putImageData(image, pad, pad);
   return encode(out, 'png');
 }
 

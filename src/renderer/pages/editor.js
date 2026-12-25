@@ -1,3 +1,4 @@
+import { api } from '../core/api.js';
 import { Editor } from '../core/editor.js';
 import { outputSize } from '../core/model.js';
 import { BACKGROUNDS } from '../core/render.js';
@@ -5,10 +6,9 @@ import { icon } from '../core/icons.js';
 import { createToolbar, iconButton, el } from '../core/toolbar.js';
 import { encode, decode, saveCanvas, thumbnail, cropBase, prepareForOcr, renderResult } from '../core/output.js';
 
-const { api } = window;
 const $ = (id) => document.getElementById(id);
 const { settings, historyId } = await api.init();
-const { base: baseBytes, doc, meta } = await api.historyLoad();
+const { bytes: baseBytes, doc, meta } = await api.historyLoad();
 const base = await decode(baseBytes);
 doc.beauty ??= { ...settings.beauty, on: false };
 document.title = `${meta.name} - Sửa ảnh`;
@@ -188,4 +188,4 @@ window.addEventListener('keydown', (e) => {
 
 refresh();
 editor.layout();
-document.body.dataset.ready = 'true';
+await api.ready();

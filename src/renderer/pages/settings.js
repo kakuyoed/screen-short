@@ -1,10 +1,10 @@
+import { api } from '../core/api.js';
 import { el } from '../core/toolbar.js';
 
-const { api } = window;
 const $ = (id) => document.getElementById(id);
+const { welcome } = await api.init();
 const isMac = api.platform === 'darwin';
 let view = await api.settingsGet();
-const { welcome } = await api.init();
 
 const pretty = (key) => (key
   ? key.split('+').map((k) => (isMac ? { Command: '⌘', Control: '⌃', Alt: '⌥', Shift: '⇧' } : { Control: 'Ctrl', Super: 'Win' })[k] ?? k).join(isMac ? ' ' : ' + ')
@@ -64,7 +64,7 @@ async function set(patch) {
 
 function render() {
   const { settings, labels, shortcutErrors, version } = view;
-  $('shortcuts').replaceChildren(...Object.entries(labels).flatMap(([mode, label]) => {
+  $('shortcuts').replaceChildren(...labels.flatMap(([mode, label]) => {
     const failed = shortcutErrors.includes(mode);
     const button = el('button', { type: 'button', className: `field key${failed ? ' failed' : ''}` }, pretty(settings.shortcuts[mode]));
     button.setAttribute('aria-label', `Phím tắt ${label}: ${pretty(settings.shortcuts[mode])}`);
@@ -89,4 +89,4 @@ $('pick').onclick = async () => { view = await api.settingsPickDir(); render(); 
 $('login-line').hidden = api.platform === 'linux';
 $('welcome').hidden = !welcome;
 render();
-document.body.dataset.ready = 'true';
+await api.ready();

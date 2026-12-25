@@ -1,3 +1,4 @@
+import { api } from './api.js';
 import { icon } from './icons.js';
 
 export const TOOLS = {
@@ -61,9 +62,9 @@ export function createToolbar(editor, tools) {
     buttons.set(id, b);
     toolRow.append(b);
   }
-  const mod = window.api.platform === 'darwin' ? '⌘' : 'Ctrl+';
+  const mod = api.platform === 'darwin' ? '⌘' : 'Ctrl+';
   const undo = iconButton('undo', 'Hoàn tác', `${mod}Z`, () => editor.undo());
-  const redo = iconButton('redo', 'Làm lại', window.api.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl+Y', () => editor.redo());
+  const redo = iconButton('redo', 'Làm lại', api.platform === 'darwin' ? '⇧⌘Z' : 'Ctrl+Y', () => editor.redo());
   toolRow.append(el('span', { className: 'sep' }), undo, redo);
 
   const options = el('div', { className: 'options' });

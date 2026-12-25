@@ -1,52 +1,20 @@
 {
   "name": "screen-short",
   "productName": "Screen Short",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
+  "type": "module",
   "description": "App chụp màn hình cho Windows và Mac: chụp, sửa tại chỗ, lấy chữ trong ảnh.",
   "author": "kakuyoed",
-  "main": "src/main/main.js",
   "scripts": {
-    "start": "electron .",
+    "vendor": "node scripts/vendor.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build",
     "test": "node --test test/unit.test.mjs",
-    "e2e": "node test/e2e.cjs",
-    "dist": "electron-builder --publish never"
-  },
-  "dependencies": {
-    "tesseract.js": "^7.0.0"
+    "e2e": "node test/e2e.mjs"
   },
   "devDependencies": {
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
-  },
-  "build": {
-    "appId": "com.kakuyoed.screenshort",
-    "directories": { "output": "dist", "buildResources": "assets" },
-    "files": [
-      "src/**/*",
-      "assets/**/*",
-      "package.json",
-      "!node_modules/tesseract.js-core/*.wasm.js",
-      "!node_modules/tesseract.js-core/*-lstm.*",
-      "!node_modules/tesseract.js/dist/**",
-      "!node_modules/zlibjs/{bin/*.map,dev,test}/**"
-    ],
-    "electronLanguages": ["vi", "en-US", "en"],
-    "asarUnpack": ["node_modules/**", "assets/tessdata/**"],
-    "artifactName": "ScreenShort-${version}-${os}-${arch}.${ext}",
-    "win": { "target": ["nsis"], "icon": "assets/icon.png" },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "shortcutName": "Screen Short"
-    },
-    "mac": {
-      "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }],
-      "icon": "assets/icon.png",
-      "category": "public.app-category.productivity",
-      "extendInfo": { "LSUIElement": true }
-    },
-    "linux": { "target": ["dir"], "icon": "assets/icon.png" }
+    "@tauri-apps/cli": "^2.13.1",
+    "tesseract.js": "^7.0.0"
   }
 }

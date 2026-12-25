@@ -1,6 +1,6 @@
+import { api } from '../core/api.js';
 import { decode, saveCanvas } from '../core/output.js';
 
-const { api } = window;
 const $ = (id) => document.getElementById(id);
 const { historyId, savedPath, settings } = await api.init();
 let saved = Boolean(savedPath);
@@ -31,4 +31,5 @@ const arm = () => { timer = setTimeout(() => api.closeWindow(), 6000); };
 document.body.addEventListener('mouseenter', () => clearTimeout(timer));
 document.body.addEventListener('mouseleave', arm);
 arm();
-document.body.dataset.ready = 'true';
+await $('img').decode().catch(() => {});
+await api.ready();

@@ -1,18 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import zlib from 'node:zlib';
 import * as M from '../src/renderer/core/model.js';
-import settingsModule from '../src/main/settings.js';
-import files from '../src/main/files.js';
-import historyModule from '../src/main/history.js';
+import { buildPdf } from '../src/renderer/core/pdf.js';
 
-const { Settings, defaults, merge } = settingsModule;
-const { formatName, uniquePath, buildPdf } = files;
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ss-'));
-const style = defaults().style;
+const style = { color: '#e5342b', width: 4, fill: false, fontSize: 22, textStyle: 'plain', stepSize: 16, hlColor: '#ffe14d', hlWidth: 20, blurMode: 'pixel', blurAmount: 12 };
 
 test('nét vẽ nhân độ dày theo độ nét màn hình', () => {
   assert.equal(M.createShape('rect', { x: 0, y: 0 }, style, 2).width, style.width * 2);
@@ -77,18 +69,8 @@ test('lịch sử chỉ giữ vùng đã chọn, nét vẽ dời theo', () => {
   assert.deepEqual(M.outputSize({ ...doc, scale: 0.5, beauty: { on: true, padding: 10 } }), { w: 110, h: 60 });
 });
 
-test('tên file theo ngày giờ, bỏ ký tự cấm, không ghi đè', () => {
-  const d = new Date(2026, 0, 5, 7, 8, 9);
-  assert.equal(formatName('A_{yyyy}-{MM}-{dd}_{HH}{mm}{ss}', d), 'A_2026-01-05_070809');
-  assert.equal(formatName('../x:y?', d), '..-x-y-');
-  assert.equal(formatName('...', d), 'Chup');
-  const dir = tmp();
-  fs.writeFileSync(path.join(dir, 'a.png'), '');
-  assert.equal(path.basename(uniquePath(dir, 'a', 'png')), 'a (2).png');
-});
-
-test('PDF đúng cấu trúc, điểm ảnh trong suốt thành nền trắng', () => {
-  const pdf = buildPdf({ rgba: Uint8Array.from([255, 0, 0, 255, 0, 0, 0, 0]), width: 2, height: 1, unit: 2 });
+test('PDF đúng cấu trúc, điểm ảnh trong suốt thành nền trắng', async () => {
+  const pdf = Buffer.from(await buildPdf({ rgba: Uint8Array.from([255, 0, 0, 255, 0, 0, 0, 0]), width: 2, height: 1, unit: 2 }));
   const s = pdf.toString('latin1');
   assert.match(s, /MediaBox \[0 0 0\.75 0\.38\]/);
   const xref = Number(s.match(/startxref\n(\d+)/)[1]);
@@ -97,43 +79,13 @@ test('PDF đúng cấu trúc, điểm ảnh trong suốt thành nền trắng', 
   const start = s.indexOf('stream\n', s.indexOf('/Image')) + 7;
   const len = Number(s.match(/FlateDecode \/Length (\d+)/)[1]);
   assert.deepEqual([...zlib.inflateSync(pdf.subarray(start, start + len))], [255, 0, 0, 255, 255, 255]);
-  assert.throws(() => buildPdf({ rgba: new Uint8Array(3), width: 1, height: 1 }));
+  await assert.rejects(buildPdf({ rgba: new Uint8Array(3), width: 1, height: 1 }));
 });
 
-test('cài đặt: bỏ qua giá trị sai, giữ được sau khi mở lại', () => {
-  const base = defaults({ platform: 'win32', picturesDir: '/p' });
-  const m = merge(base, { format: 'exe', quality: 500, delaySeconds: 5, style: { width: 'to', color: '#000000' }, la: 1 });
-  assert.equal(m.format, 'png');
-  assert.equal(m.quality, 92);
-  assert.equal(m.delaySeconds, 5);
-  assert.equal(m.style.width, 4);
-  assert.equal(m.style.color, '#000000');
-  assert.equal('la' in m, false);
-  assert.equal(defaults({ platform: 'darwin' }).shortcuts.region, 'Alt+Shift+1');
-  const file = path.join(tmp(), 'sub', 's.json');
-  new Settings(file).update({ format: 'webp' });
-  assert.equal(new Settings(file).data.format, 'webp');
-  fs.writeFileSync(file, '{hỏng');
-  const log = console.error;
-  console.error = () => {};
-  assert.equal(new Settings(file).data.format, 'png');
-  console.error = log;
-});
-
-test('lịch sử: thêm, sửa, dọn ảnh cũ, chặn mã lạ', async () => {
-  const h = new historyModule.History(path.join(tmp(), 'h'));
-  assert.deepEqual(await h.list(), []);
-  const b = Buffer.from('x');
-  const ids = [];
-  for (let i = 0; i < 3; i++) {
-    ids.push(await h.add({ base: b, result: b, thumb: b, doc: { i }, name: `n${i}`, width: 1, height: 1 }));
-    await new Promise((r) => { setTimeout(r, 3); });
-  }
-  await h.update(ids[0], { meta: { text: 'xin chào' } });
-  assert.equal((await h.meta(ids[0])).name, 'n0');
-  assert.deepEqual((await h.list()).map((m) => m.id), [...ids].reverse());
-  await h.prune(1, new Set([ids[0]]));
-  assert.deepEqual((await h.list()).map((m) => m.id), [ids[2], ids[0]]);
-  assert.equal((await h.load(ids[2])).doc.i, 2);
-  assert.throws(() => h.folder('../../etc'));
+test('gói dữ liệu gửi sang phần chạy nền mở lại được', async () => {
+  globalThis.window = { __TAURI__: { core: {}, event: {} }, addEventListener() {} };
+  const { pack, unpack } = await import('../src/renderer/core/api.js');
+  const { a, blobs } = unpack(pack({ a: 'đ' }, [Uint8Array.of(1, 2), new Uint8Array(0), Uint8Array.of(3)]));
+  assert.equal(a, 'đ');
+  assert.deepEqual(blobs.map((b) => [...b]), [[1, 2], [], [3]]);
 });

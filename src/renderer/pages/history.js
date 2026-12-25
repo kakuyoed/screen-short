@@ -1,7 +1,7 @@
+import { api } from '../core/api.js';
 import { el, iconButton } from '../core/toolbar.js';
 import { decode, saveCanvas } from '../core/output.js';
 
-const { api } = window;
 const $ = (id) => document.getElementById(id);
 const time = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
@@ -58,7 +58,6 @@ function show() {
 async function load() {
   items = await api.historyList();
   show();
-  document.body.dataset.ready = 'true';
 }
 
 $('search').oninput = show;
@@ -66,3 +65,4 @@ $('shoot').onclick = () => api.capture('region');
 api.onHistoryChanged(load);
 await api.init();
 await load();
+await api.ready();

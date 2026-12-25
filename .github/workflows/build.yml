@@ -2,8 +2,6 @@ name: Tạo bản cài
 
 on:
   push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -15,40 +13,46 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: Windows, file: 'dist/*.exe', exe: 'dist/win-unpacked/Screen Short.exe' }
-          - { os: macos-latest, name: Mac, file: 'dist/*.dmg' }
+          - { os: windows-latest, name: Windows, bundle: nsis, file: src-tauri/target/release/bundle/nsis/*.exe }
+          - { os: macos-latest, name: Mac, target: universal-apple-darwin, bundle: dmg, file: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - if: matrix.target
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: ${{ matrix.name }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - run: npm ci
       - run: npm test
-      - run: npm run dist
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: ScreenShort-${{ matrix.name }}
           path: ${{ matrix.file }}
           if-no-files-found: error
       # Mac cần người dùng bấm cấp quyền ghi màn hình nên chỉ chạy thử app trên Windows
-      - name: Chạy thử app đã đóng gói
-        if: matrix.exe
+      - name: Chạy thử app
+        if: matrix.name == 'Windows'
         shell: bash
         run: |
           npm install --no-save --no-package-lock playwright-core
-          mkdir -p shots
-          node test/e2e.cjs
+          node test/e2e.mjs
         env:
-          APP_EXE: ${{ github.workspace }}/${{ matrix.exe }}
+          APP_EXE: ${{ github.workspace }}\src-tauri\target\release\screen-short.exe
           SHOTS: shots
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.exe
+        if: always() && matrix.name == 'Windows'
         with:
           name: anh-chay-thu
           path: shots
           if-no-files-found: ignore
+      - run: cargo test --release --manifest-path src-tauri/Cargo.toml
