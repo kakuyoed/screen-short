@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob: mediastream:">
+<title>Screen Short</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="toast.css">
+<script type="module" src="toast.js"></script>
+</head>
+<body>
+<div id="preview" draggable="true" title="Kéo ảnh thả vào Zalo, Word, trình duyệt…"><img id="img" alt="Ảnh vừa chụp" draggable="false"></div>
+<p id="status" role="status"></p>
+<div class="actions">
+  <button id="edit" class="btn" type="button">Sửa</button>
+  <button id="save" class="btn" type="button">Lưu</button>
+  <button id="close" class="btn" type="button">Đóng</button>
+</div>
+</body>
+</html>

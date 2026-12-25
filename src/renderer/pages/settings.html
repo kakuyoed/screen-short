@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:">
+<title>Cài đặt</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="settings.css">
+<script type="module" src="settings.js"></script>
+</head>
+<body>
+<main>
+  <p id="welcome" hidden>Screen Short chạy ngầm ở khay hệ thống. Bấm phím tắt bất cứ lúc nào để chụp.</p>
+  <section>
+    <h2>Phím tắt</h2>
+    <p class="hint">Bấm vào ô rồi nhấn tổ hợp phím mới. Nhấn Delete để bỏ phím tắt.</p>
+    <div id="shortcuts"></div>
+  </section>
+  <section>
+    <h2>Lưu ảnh</h2>
+    <div class="line"><span>Thư mục lưu</span><span class="dir"><span id="saveDir"></span><button id="pick" class="btn" type="button">Đổi</button></span></div>
+    <label class="line"><span>Định dạng</span><select id="format" class="field"><option value="png">PNG, rõ nét nhất</option><option value="jpg">JPG</option><option value="webp">WebP, nhẹ nhất</option><option value="pdf">PDF</option></select></label>
+    <label class="line"><span>Chất lượng JPG và WebP</span><span class="range"><input id="quality" type="range" min="10" max="100"><output></output></span></label>
+    <label class="line"><span>Tên file</span><input id="filePattern" class="field" maxlength="120"></label>
+    <p class="hint">Dùng được {yyyy} {MM} {dd} {HH} {mm} {ss} cho ngày giờ.</p>
+    <label class="line"><span>Khi lưu thì copy luôn</span><input id="copyOnSave" type="checkbox"></label>
+    <label class="line"><span>Khi copy thì lưu luôn thành file</span><input id="saveOnCopy" type="checkbox"></label>
+  </section>
+  <section>
+    <h2>Chung</h2>
+    <label class="line"><span>Hẹn giờ</span><select id="delaySeconds" class="field"><option value="3">3 giây</option><option value="5">5 giây</option><option value="10">10 giây</option></select></label>
+    <label class="line"><span>Hiện ảnh thu nhỏ sau khi chụp</span><input id="showToast" type="checkbox"></label>
+    <label class="line" id="login-line"><span>Mở cùng máy tính</span><input id="openAtLogin" type="checkbox"></label>
+    <label class="line"><span>Số ảnh giữ trong lịch sử</span><select id="historyLimit" class="field"><option value="50">50</option><option value="200">200</option><option value="500">500</option><option value="1000">1000</option></select></label>
+    <p class="hint">Lịch sử nằm trên máy bạn và giữ cả ảnh gốc chưa che. Xóa ảnh khỏi lịch sử nếu có thông tin nhạy cảm.</p>
+  </section>
+  <p class="hint" id="version"></p>
+</main>
+</body>
+</html>

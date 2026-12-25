@@ -1,0 +1,16 @@
+body { overflow-y: auto; }
+main { max-width: 600px; margin: 0 auto; padding: 20px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 16px; margin-bottom: 16px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+#welcome { font-size: 16px; margin: 0 0 16px; }
+.hint { margin: 0 0 8px; font-size: 13px; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 42px; }
+.line > :first-child { flex: none; }
+.line input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+.dir { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#saveDir { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+#filePattern { flex: 1; min-width: 0; max-width: 320px; }
+.key { min-width: 170px; text-align: center; }
+.key.recording { border-color: var(--accent); color: var(--accent); }
+.key.failed { border-color: var(--danger); }
+.error { color: var(--danger); font-size: 13px; margin: 0 0 6px; text-align: right; }

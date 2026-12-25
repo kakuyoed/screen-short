@@ -1,0 +1,28 @@
+body { display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) 250px; overflow: hidden; }
+#top, #options { grid-column: 1 / -1; background: var(--surface); border-bottom: 1px solid var(--line); padding: 6px 10px; display: flex; align-items: center; gap: 10px; }
+#top { justify-content: space-between; flex-wrap: wrap; }
+#actions { display: flex; gap: 8px; align-items: center; }
+#options { min-height: 45px; }
+#stage { position: relative; overflow: hidden; background: var(--stage); min-width: 0; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; outline: none; }
+#cropbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 7px 7px 7px 14px; white-space: nowrap; }
+aside { background: var(--surface); border-left: 1px solid var(--line); padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 24px; }
+h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+#beauty-options { display: grid; gap: 12px; }
+#beauty-options[inert] { opacity: .45; }
+#backgrounds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.bg { height: 34px; border-radius: 6px; border: 1px solid var(--line); padding: 0; }
+.bg[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: 58px 1fr 3ch; gap: 8px; align-items: center; }
+.slider input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.slider output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.size { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.size label { display: grid; gap: 4px; color: var(--muted); }
+.size input { width: 100%; color: var(--text); }
+#scales { display: grid; grid-template-columns: repeat(4, 1fr); }
+#scales button { padding: 4px 0; }
+aside .hint { font-size: 12px; margin: 8px 0 0; }
+footer { grid-column: 1 / -1; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 10px; display: flex; align-items: center; gap: 4px; }
+#status { margin-right: auto; color: var(--muted); }
+#zoom { min-width: 66px; justify-content: center; padding: 3px 8px; min-height: 28px; font-variant-numeric: tabular-nums; }
+#drag { cursor: grab; }

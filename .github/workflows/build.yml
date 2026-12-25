@@ -1,0 +1,54 @@
+name: Tạo bản cài
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, file: 'dist/*.exe', exe: 'dist/win-unpacked/Screen Short.exe' }
+          - { os: macos-latest, name: Mac, file: 'dist/*.dmg' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ScreenShort-${{ matrix.name }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+      # Mac cần người dùng bấm cấp quyền ghi màn hình nên chỉ chạy thử app trên Windows
+      - name: Chạy thử app đã đóng gói
+        if: matrix.exe
+        shell: bash
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          mkdir -p shots
+          node test/e2e.cjs
+        env:
+          APP_EXE: ${{ github.workspace }}/${{ matrix.exe }}
+          SHOTS: shots
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.exe
+        with:
+          name: anh-chay-thu
+          path: shots
+          if-no-files-found: ignore

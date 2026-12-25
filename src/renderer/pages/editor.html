@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:">
+<title>Sửa ảnh</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="editor.css">
+<script type="module" src="editor.js"></script>
+</head>
+<body>
+<header id="top">
+  <div id="tools"></div>
+  <div id="actions"></div>
+</header>
+<div id="options"></div>
+<div id="stage">
+  <canvas id="canvas" tabindex="-1"></canvas>
+  <div id="cropbar" hidden><span>Kéo để chọn phần cần giữ</span><button id="crop-all" class="btn" type="button">Lấy lại cả ảnh</button><button id="crop-done" class="btn primary" type="button">Xong</button></div>
+</div>
+<aside>
+  <section>
+    <h2><label class="check"><input id="beauty" type="checkbox"> Làm đẹp ảnh</label></h2>
+    <div id="beauty-options">
+      <div id="backgrounds" role="group" aria-label="Màu nền"></div>
+      <label class="slider">Lề <input id="padding" type="range" min="0" max="160"><output></output></label>
+      <label class="slider">Bo góc <input id="radius" type="range" min="0" max="48"><output></output></label>
+      <label class="slider">Đổ bóng <input id="shadow" type="range" min="0" max="100"><output></output></label>
+    </div>
+  </section>
+  <section>
+    <h2>Kích thước ảnh</h2>
+    <div class="size">
+      <label>Rộng <input id="width" class="field" type="number" min="1"></label>
+      <label>Cao <input id="height" class="field" type="number" min="1"></label>
+    </div>
+    <div id="scales" class="segmented" role="group" aria-label="Tỷ lệ"></div>
+    <p class="hint">Luôn giữ đúng tỷ lệ ảnh.</p>
+  </section>
+</aside>
+<footer>
+  <span id="status" role="status"></span>
+  <button id="zoom-out" class="icon-btn" type="button" aria-label="Thu nhỏ">−</button>
+  <button id="zoom" class="btn" type="button" title="Vừa cửa sổ"></button>
+  <button id="zoom-in" class="icon-btn" type="button" aria-label="Phóng to">+</button>
+</footer>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob: mediastream:">
+<title>Chữ trong ảnh</title>
+<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="text.css">
+<script type="module" src="text.js"></script>
+</head>
+<body>
+<p id="status" role="status">Đang đọc chữ…</p>
+<textarea id="text" class="field" aria-label="Chữ đọc được" disabled></textarea>
+<footer>
+  <button id="join" class="btn" type="button" title="Bỏ xuống dòng giữa câu, giữ khoảng cách đoạn">Gộp dòng</button>
+  <button id="copy" class="btn primary" type="button">Copy và đóng</button>
+</footer>
+</body>
+</html>
