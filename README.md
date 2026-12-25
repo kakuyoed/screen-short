@@ -29,6 +29,8 @@ App chạy ngầm ở khay hệ thống (cạnh đồng hồ).
 
 Đổi được trong **Cài đặt**.
 
+**Lấy chữ:** bấm phím tắt rồi quét qua chỗ có chữ, chữ được copy ngay. Màn hình vẫn giữ nguyên để quét tiếp chỗ khác, xong thì bấm Esc.
+
 ## Phím khi đang sửa
 
 | Phím | Công cụ | Phím | Công cụ |
@@ -41,7 +43,7 @@ App chạy ngầm ở khay hệ thống (cạnh đồng hồ).
 | P | Bút vẽ | C | Cắt ảnh (trong cửa sổ sửa) |
 
 - **Enter:** copy và đóng. **Ctrl + S:** lưu. **Ctrl + Shift + S:** chọn chỗ lưu. **Esc:** hủy.
-- **Ctrl + E:** lấy chữ. **Ctrl + O:** mở cửa sổ sửa để cắt, đổi kích thước, thêm nền, bo góc, đổ bóng.
+- **Ctrl + E:** đọc chữ trong vùng chọn, chữ hiện ngay bên cạnh. **Ctrl + O:** mở cửa sổ sửa để cắt, đổi kích thước, thêm nền, bo góc, đổ bóng.
 - **Ctrl + Z, Ctrl + Y:** hoàn tác, làm lại. **Delete:** xóa nét đang chọn.
 - Giữ **Shift** khi vẽ để ra đường thẳng, khung vuông, hình tròn đều.
 - Bấm đúp vào chữ để sửa lại.

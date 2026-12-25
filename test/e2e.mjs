@@ -283,37 +283,58 @@ const scenarios = {
   },
 
   async ocr(t) {
-    t.capture('ocr');
-    const o = await t.page('overlay');
-    await drag(o, 105, 325, 560, 385);
-    const start = Date.now();
-    let p = await t.page('text');
-    await until(() => p.evaluate(() => document.body.dataset.done === 'true'), 'đọc xong', 30000);
+    // Chế độ riêng: quét tới đâu lấy chữ tới đó, màn hình chụp không đóng
+    t.keys('^+6');
+    let p = await t.page('overlay');
+    const done = () => until(() => p.locator('#found').getAttribute('data-state').then((s) => s === 'done'), 'đọc xong', 30000);
+    let start = Date.now();
+    await drag(p, 105, 325, 560, 385);
+    await done();
     const text = await p.locator('#text').inputValue();
-    console.log(`  Đọc được sau ${Date.now() - start} ms: ${JSON.stringify(text)}`);
+    console.log(`  Quét lần 1 sau ${Date.now() - start} ms: ${JSON.stringify(text)}`);
     assert.match(text, /Đơn hàng số 12345 đã được giao thành công/);
     assert.match(text, /Please check your email/);
     assert.equal(t.clip().text.replace(/\r/g, ''), text);
-    await t.snap(p, '05-lay-chu');
+    t.screen('05-lay-chu');
+    assert.ok(await p.locator('#bar').isHidden(), 'chế độ lấy chữ không có thanh vẽ');
     await p.locator('#join').click();
-    await p.locator('#copy').click();
-    await t.gone('text');
-    assert.ok(!t.clip().text.includes('\n'));
+    await until(() => !t.clip().text.includes('\n'), 'gộp dòng rồi copy lại');
+    start = Date.now();
+    await drag(p, 105, 265, 480, 312);
+    await done();
+    console.log(`  Quét lần 2 sau ${Date.now() - start} ms`);
+    assert.match(await p.locator('#text').inputValue(), /0912 345 678/);
+    assert.match(t.clip().text, /0912 345 678/);
+    t.keys('{ESC}');
+    await t.gone('overlay');
     assert.equal(t.history().length, 0, 'chỉ lấy chữ thì không lưu ảnh');
 
-    // Từ thanh công cụ: chữ được ghi vào lịch sử để tìm lại
+    // Đang chụp bình thường: đọc chữ rồi vẫn vẽ và copy ảnh tiếp được
     t.capture('region');
-    const o2 = await t.page('overlay');
-    await drag(o2, 105, 325, 560, 385);
-    await pressAndClose(o2, 'Control+e');
-    p = await t.page('text');
-    await until(() => p.evaluate(() => document.body.dataset.done === 'true'), 'đọc xong', 30000);
+    p = await t.page('overlay');
+    await drag(p, 105, 325, 560, 385);
+    await p.keyboard.press('Control+e');
+    await done();
+    await p.keyboard.press('Escape');
+    await until(() => p.locator('#bar').isVisible(), 'thanh công cụ hiện lại');
+    await p.keyboard.press('r'); await drag(p, 380, 332, 420, 350);
+    await pressAndClose(p, 'Enter');
+    await t.gone('overlay');
+    assert.equal(t.history()[0].doc.shapes.length, 1);
     t.openHistory();
     const h = await t.page('history');
     await h.locator('#search').fill('don hang');
     await until(async () => (await h.locator('.item').count()) === 1, 'tìm không dấu');
     await h.locator('#search').fill('khong co');
     await until(async () => (await h.locator('.item').count()) === 0, 'không khớp');
+
+    // Từ cửa sổ sửa: kết quả mở ở cửa sổ riêng
+    await h.locator('#search').fill('');
+    await h.locator('.pic').first().click();
+    await (await t.page('editor')).keyboard.press('Control+e');
+    const w = await t.page('text');
+    await until(() => w.evaluate(() => document.body.dataset.done === 'true'), 'đọc xong', 30000);
+    assert.match(await w.locator('#text').inputValue(), /Please check your email/);
   },
 
   async windows(t) {

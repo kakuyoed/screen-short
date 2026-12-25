@@ -58,11 +58,13 @@ export function cropBase(base, doc) {
   return out;
 }
 
-export async function addToHistory(base, doc, result, resultPng) {
+/** text: chữ đã đọc trong ảnh, để tìm lại ảnh theo nội dung. */
+export async function addToHistory(base, doc, result, resultPng, text = '') {
   const cropped = cropBase(base, doc);
   return api.historyAdd({
     base: await encode(cropped, 'png'),
     doc: croppedDoc(doc),
+    text,
     result: resultPng ?? await encode(result, 'png'),
     thumb: await encode(thumbnail(result), 'png'),
     width: result.width,

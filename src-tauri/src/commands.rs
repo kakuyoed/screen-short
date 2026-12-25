@@ -93,9 +93,7 @@ pub fn overlay_hide(app: AppHandle) {
 }
 
 #[tauri::command(async)]
-pub fn overlay_done(app: AppHandle, win: WebviewWindow, request: Request<'_>) -> Result<()> {
-    let data = bytes(&request)?;
-    let (done, blobs) = unpack(&data)?;
+pub fn overlay_done(app: AppHandle, win: WebviewWindow, done: Value) -> Result<()> {
     if let Some(region) = done["region"].as_object() {
         let mut region: Map<String, Value> = region.clone();
         let id = lock(&state(&app).contexts).get(win.label()).map(|c| c.data["displayId"].clone());
@@ -103,10 +101,7 @@ pub fn overlay_done(app: AppHandle, win: WebviewWindow, request: Request<'_>) ->
         lock(&state(&app).settings).update(&json!({ "lastRegion": region }))?;
     }
     shell::end_capture(&app);
-    let id = done["historyId"].as_str();
-    if let Some(png) = blobs.first() {
-        shell::open_text(&app, png.to_vec(), id.map(str::to_string));
-    } else if let Some(id) = id {
+    if let Some(id) = done["historyId"].as_str() {
         if done["edit"] == true {
             shell::open_editor(&app, id);
         } else if done["toast"] == true && lock(&state(&app).settings).flag("showToast") {
@@ -313,7 +308,11 @@ pub fn history_add(app: AppHandle, request: Request<'_>) -> Result<String> {
     let data = bytes(&request)?;
     let (meta, blobs) = unpack(&data)?;
     let [base, result, thumb] = blobs[..] else { return Err("Thiếu dữ liệu ảnh".into()) };
-    add_history(&app, size_of(&meta), base, &meta["doc"], result, thumb)
+    let id = add_history(&app, size_of(&meta), base, &meta["doc"], result, thumb)?;
+    if let Some(text) = meta["text"].as_str().filter(|t| !t.is_empty()) {
+        state(&app).history.update(&id, Update { meta: Some(json!({ "text": text })), ..Default::default() })?;
+    }
+    Ok(id)
 }
 
 #[tauri::command(async)]

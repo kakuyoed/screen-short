@@ -1,7 +1,7 @@
 {
   "name": "screen-short",
   "productName": "Screen Short",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "App chụp màn hình cho Windows và Mac: chụp, sửa tại chỗ, lấy chữ trong ảnh.",

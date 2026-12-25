@@ -63,7 +63,7 @@ export const api = {
 
   overlayClaim: () => invoke('overlay_claim'),
   overlayHide: () => invoke('overlay_hide'),
-  overlayDone: ({ text, ...done } = {}) => invoke('overlay_done', pack(done, text ? [text] : [])),
+  overlayDone: (done = {}) => invoke('overlay_done', { done }),
   onOverlayLocked: (fn) => listen('overlay:locked', fn),
 
   async windowsList() {

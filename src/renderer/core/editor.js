@@ -30,6 +30,8 @@ export class Editor extends EventTarget {
     this.editing = null; // ô nhập chữ đang mở
     this.hasCrop = mode === 'window';
     this.locked = false;
+    /** Chế độ quét chữ: kéo lần nào cũng là một vùng mới, không vẽ. */
+    this.scan = false;
     this.cursor = null;
     this.zoom = 0; // 0 = vừa cửa sổ
     this.pan = { x: 0, y: 0 };
@@ -262,8 +264,8 @@ export class Editor extends EventTarget {
     const p = this.toDoc(e);
     const crop = this.doc.crop;
 
-    if (!this.hasCrop) {
-      this.drag = { kind: 'new-crop', start: p };
+    if (!this.hasCrop || this.scan) {
+      this.drag = { kind: 'new-crop', start: p, previous: this.hasCrop ? crop : undefined };
       this.emit('claim');
       return;
     }
@@ -418,7 +420,7 @@ export class Editor extends EventTarget {
       this.doc.crop = M.roundRect(this.doc.crop);
     }
     const first = !this.hasCrop;
-    if (first) {
+    if (first || this.scan) {
       this.hasCrop = true;
       this.undoStack = new M.UndoStack(this.state());
       this.emit('cropped');
@@ -439,7 +441,7 @@ export class Editor extends EventTarget {
   }
 
   onDouble(e) {
-    if (this.locked || !this.hasCrop) return;
+    if (this.locked || !this.hasCrop || this.scan) return;
     const p = this.toDoc(e);
     const target = M.hitTest(this.doc.shapes, p, 4 * this.px);
     if (target?.type === 'text' && !this.editing) this.openText(target, false);
@@ -451,7 +453,7 @@ export class Editor extends EventTarget {
     const p = this.cursor;
     let cursor = 'crosshair';
     if (this.locked) cursor = 'default';
-    else if (p && this.hasCrop) {
+    else if (p && this.hasCrop && !this.scan) {
       const h = this.handleAt(p);
       if (h) cursor = CURSORS[h.name];
       else if (this.selected && M.hit(this.selected, p, 4 * this.px)) cursor = 'move';
@@ -594,7 +596,7 @@ export class Editor extends EventTarget {
         ctx.clip();
         drawContent(ctx, this.base, doc, doc.crop, hidden);
         ctx.restore();
-        this.drawFrame(doc.crop, true);
+        this.drawFrame(doc.crop, !this.scan);
       }
     } else {
       drawComposed(ctx, this.base, doc, hidden);
