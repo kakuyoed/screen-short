@@ -184,9 +184,9 @@ const scenarios = {
     await p.keyboard.press('n');
     for (const x of [420, 470, 520]) { await p.mouse.click(x, 380); await p.keyboard.press('Escape'); }
     await p.keyboard.press('t'); await p.mouse.click(420, 440);
-    await p.locator('textarea').pressSequentially('Bấm vào đây');
+    await p.locator('.text-input').pressSequentially('Bấm vào đây');
     await p.keyboard.press('Escape');
-    await until(async () => !(await p.locator('textarea').count()), 'ô chữ đóng');
+    await until(async () => !(await p.locator('.text-input').count()), 'ô chữ đóng');
     t.screen('01-du-loai-net');
     await p.keyboard.press('v');
     await p.mouse.click(420, 380); await p.keyboard.press('Delete');
