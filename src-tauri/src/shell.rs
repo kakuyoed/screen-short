@@ -79,6 +79,12 @@ fn open(app: &AppHandle, context: Context, title: &str, setup: impl FnOnce(Build
     }
 }
 
+/// Giữ một cửa sổ ẩn để trình duyệt nhúng luôn chạy sẵn.
+/// Không có nó, lần chụp đầu trên Windows phải chờ vài giây, các lần sau chậm gấp đôi.
+pub fn keep_warm(app: &AppHandle) {
+    open(app, Context { kind: "warm", ..Default::default() }, "Screen Short", |b| b.inner_size(1.0, 1.0).skip_taskbar(true).focused(false));
+}
+
 pub fn labels(app: &AppHandle, kind: &str) -> Vec<String> {
     lock(&state(app).contexts).iter().filter(|(_, c)| c.kind == kind).map(|(l, _)| l.clone()).collect()
 }

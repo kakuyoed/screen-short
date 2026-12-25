@@ -107,6 +107,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     shell::register_shortcuts(app);
     shell::build_tray(app)?;
     shell::apply_autostart(app);
+    shell::spawn(app, |app| shell::keep_warm(&app));
 
     if let Some(mode) = shell::capture_arg(std::env::args()) {
         shell::start_capture(app, mode);

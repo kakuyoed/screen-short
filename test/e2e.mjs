@@ -150,17 +150,13 @@ const sizeText = async (p) => (await p.locator('#size').textContent()).split(' �
 
 const scenarios = {
   async speed(t) {
-    for (const name of ['chưa có cửa sổ, lần 1', 'chưa có cửa sổ, lần 2', 'chưa có cửa sổ, lần 3']) {
+    for (const name of ['ngay sau khi mở app', 'lần 2', 'lần 3', 'lần 4']) {
       await pressAndClose(await timed(t, name), 'Escape');
       await t.gone('overlay');
-      await wait(3000); // chờ trình duyệt nhúng tắt hẳn
+      await wait(2000);
     }
-    t.openHistory();
-    await t.page('history');
-    for (const name of ['đang mở lịch sử, lần 1', 'đang mở lịch sử, lần 2']) {
-      await pressAndClose(await timed(t, name), 'Escape');
-      await t.gone('overlay');
-    }
+    const ram = powershell("$p=Get-Process screen-short,msedgewebview2 -EA SilentlyContinue; '{0} tiến trình, {1:N0} MB' -f $p.Count, (($p | Measure-Object PrivateMemorySize64 -Sum).Sum/1MB)");
+    console.log(`  Khi chạy ngầm: ${ram}`);
   },
 
   async capture(t) {
@@ -388,7 +384,7 @@ await wait(1500);
 console.log('Trang nền lệch', await page.evaluate(() => {
   const x = screenX + (outerWidth - innerWidth) / 2;
   const y = screenY + outerHeight - innerHeight;
-  Object.assign(document.body.style, { position: 'absolute', left: `${-x}px`, top: `${-y}px` });
+  Object.assign(document.body.style, { position: 'absolute', width: '100vw', left: `${-x}px`, top: `${-y}px` });
   return [x, y];
 }));
 const hidden = await chromium.launch({ channel: process.env.CHANNEL ?? 'msedge' });
