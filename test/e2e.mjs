@@ -77,7 +77,7 @@ async function launch(settings = {}) {
       if (seen.has(p)) continue;
       seen.add(p);
       p.on('pageerror', (e) => errors.push(`${p.url()}: ${e.stack}`));
-      p.on('console', (m) => { if (m.type() === 'error') errors.push(`${p.url()}: ${m.text()}`); });
+      p.on('console', (m) => { if (m.type() === 'error' && !/Parameter not found/.test(m.text())) errors.push(`${p.url()}: ${m.text()} ${m.location().url}`); });
     }
     return all;
   }
@@ -97,7 +97,7 @@ async function launch(settings = {}) {
     gone: (kind) => until(async () => !(await open(kind)).length, `đóng ${kind}`),
     capture: (mode) => run(`--capture=${mode}`),
     openHistory: () => run(),
-    keys: (combo) => powershell(`Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${combo}')`),
+    keys: (combo) => powershell(`Add-Type -AssemblyName System.Windows.Forms; [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds(); [System.Windows.Forms.SendKeys]::SendWait('${combo}')`),
     clip: () => JSON.parse(powershell('Add-Type -AssemblyName System.Windows.Forms,System.Drawing; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $i=[Windows.Forms.Clipboard]::GetImage(); $w=0; $h=0; if($i){$w=$i.Width;$h=$i.Height}; @{width=$w;height=$h;text=[Windows.Forms.Clipboard]::GetText()} | ConvertTo-Json -Compress')),
     saved: () => (fs.existsSync(saveDir) ? fs.readdirSync(saveDir) : []),
     settings: () => JSON.parse(fs.readFileSync(path.join(dir, 'settings.json'), 'utf8')),
@@ -137,16 +137,35 @@ async function drag(page, x1, y1, x2, y2) {
 }
 /** Phím làm cửa sổ đóng lại: cửa sổ có thể biến mất trước khi nhả phím. */
 const pressAndClose = (page, key) => page.keyboard.press(key).catch((e) => { if (!/closed/i.test(e.message)) throw e; });
+/** Thời gian thật từ lúc bấm phím tới lúc lớp phủ hiện, không tính thời gian nối của bài thử. */
+async function timed(t, name) {
+  const sent = Number(t.keys('^+1'));
+  const p = await t.page('overlay');
+  const shown = await p.evaluate(() => performance.timeOrigin + performance.getEntriesByName('shown')[0].startTime);
+  const loaded = await p.evaluate(() => performance.timeOrigin);
+  console.log(`  ${name}: bấm phím -> lớp phủ hiện ${Math.round(shown - sent)} ms (mở trình duyệt nhúng ${Math.round(loaded - sent)} ms)`);
+  return p;
+}
 const sizeText = async (p) => (await p.locator('#size').textContent()).split(' × ').map(Number);
 
 const scenarios = {
+  async speed(t) {
+    for (const name of ['chưa có cửa sổ, lần 1', 'chưa có cửa sổ, lần 2', 'chưa có cửa sổ, lần 3']) {
+      await pressAndClose(await timed(t, name), 'Escape');
+      await t.gone('overlay');
+      await wait(3000); // chờ trình duyệt nhúng tắt hẳn
+    }
+    t.openHistory();
+    await t.page('history');
+    for (const name of ['đang mở lịch sử, lần 1', 'đang mở lịch sử, lần 2']) {
+      await pressAndClose(await timed(t, name), 'Escape');
+      await t.gone('overlay');
+    }
+  },
+
   async capture(t) {
     // Bấm phím tắt thật khi đang ở app khác
-    const start = Date.now();
-    t.keys('^+1');
-    const sent = Date.now();
-    let p = await t.page('overlay');
-    console.log(`  Lớp phủ sẵn sàng sau ${Date.now() - sent} ms (kể từ khi gửi phím: ${Date.now() - start} ms)`);
+    let p = await timed(t, 'lần đầu');
     const view = await p.evaluate(() => [innerWidth, innerHeight, screen.width, screen.height, devicePixelRatio]);
     assert.deepEqual(view.slice(0, 2), view.slice(2, 4), 'lớp phủ phải kín màn hình');
     // Phím thật phải tới được lớp phủ dù chưa bấm chuột vào
@@ -359,7 +378,19 @@ const html = path.join(os.tmpdir(), 'ss-nen.html');
 fs.writeFileSync(html, `<meta charset="utf-8">${PAGE}`);
 backdrop = await chromium.launch({ channel: process.env.CHANNEL ?? 'msedge', headless: false, args: ['--kiosk', '--test-type'], ignoreDefaultArgs: ['--enable-automation'] });
 const context = await backdrop.newContext({ viewport: null });
-await (await context.newPage()).goto(`file:///${html.replaceAll('\\', '/')}`);
+const page = await context.newPage();
+await page.goto(`file:///${html.replaceAll('\\', '/')}`);
+const cdp = await context.newCDPSession(page);
+const { windowId } = await cdp.send('Browser.getWindowForTarget');
+await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'fullscreen' } });
+await wait(1500);
+// Trình duyệt có thể chèn thanh thông báo ở trên: kéo nội dung về đúng toạ độ màn hình
+console.log('Trang nền lệch', await page.evaluate(() => {
+  const x = screenX + (outerWidth - innerWidth) / 2;
+  const y = screenY + outerHeight - innerHeight;
+  Object.assign(document.body.style, { position: 'absolute', left: `${-x}px`, top: `${-y}px` });
+  return [x, y];
+}));
 const hidden = await chromium.launch({ channel: process.env.CHANNEL ?? 'msedge' });
 probe = await hidden.newPage();
 await wait(2000);

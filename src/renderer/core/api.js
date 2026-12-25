@@ -53,8 +53,9 @@ export const api = {
   },
   /** Trang đã vẽ xong, hiện cửa sổ lên. */
   async ready() {
-    document.body.dataset.ready = 'true';
     await invoke('page_ready');
+    performance.mark('shown');
+    document.body.dataset.ready = 'true';
   },
   closeWindow: () => invoke('close_window'),
   reportError: (message, detail) => invoke('report_error', { message, detail: String(detail ?? '') }),
