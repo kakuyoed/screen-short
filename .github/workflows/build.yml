@@ -1,58 +1,37 @@
-name: Tạo bản cài
-
-on:
-  push:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: Dò lỗi
+on: { push: { branches: [tauri-debug] } }
+permissions: { contents: read, actions: read }
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: windows-latest, name: Windows, bundle: nsis, file: src-tauri/target/release/bundle/nsis/*.exe }
-          - { os: macos-latest, name: Mac, target: universal-apple-darwin, bundle: dmg, file: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+  do:
+    runs-on: windows-latest
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - if: matrix.target
-        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            src-tauri/target
-          key: ${{ matrix.name }}-${{ hashFiles('src-tauri/Cargo.lock') }}
-      - run: npm ci
-      - run: npm test
-      - run: npx tauri build --bundles ${{ matrix.bundle }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ScreenShort-${{ matrix.name }}
-          path: ${{ matrix.file }}
-          if-no-files-found: error
-      # Mac cần người dùng bấm cấp quyền ghi màn hình nên chỉ chạy thử app trên Windows
-      - name: Chạy thử app
-        if: matrix.name == 'Windows'
-        shell: bash
+      - name: Dò
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          npm install --no-save --no-package-lock playwright-core
-          node test/e2e.mjs
-        env:
-          APP_EXE: ${{ github.workspace }}\src-tauri\target\release\screen-short.exe
-          SHOTS: shots
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.name == 'Windows'
-        with:
-          name: anh-chay-thu
-          path: shots
-          if-no-files-found: ignore
-      - run: cargo test --release --manifest-path src-tauri/Cargo.toml
+          gh run download 51748542431 --repo ${{ github.repository }} -n ScreenShort-Windows -D cai
+          $f = (Get-ChildItem cai -Recurse -Filter *.exe)[0]; "installer $($f.Name) $($f.Length)"
+          Start-Process $f.FullName /S -Wait
+          $exe = "$env:LOCALAPPDATA\Screen Short\screen-short.exe"; Get-ChildItem "$env:LOCALAPPDATA\Screen Short" | % { "$($_.Name) $($_.Length)" }
+          function Shot($n) {
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height
+            [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $s=New-Object Drawing.Bitmap $i,640,([int](640*$b.Height/$b.Width))
+            $m=New-Object IO.MemoryStream; $s.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); "IMG $n $([Convert]::ToBase64String($m.ToArray()))"
+          }
+          foreach ($mode in 'env','plain') {
+            "=== $mode"
+            $env:SCREENSHORT_DATA = "$env:TEMP\ss-$mode"; mkdir $env:SCREENSHORT_DATA | Out-Null
+            '{"welcomed":true}' | Set-Content "$env:SCREENSHORT_DATA\settings.json"
+            if ($mode -eq 'env') { $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333' } else { Remove-Item env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS }
+            $p = Start-Process $exe -PassThru -RedirectStandardError "err-$mode.txt" -RedirectStandardOutput "out-$mode.txt"; Start-Sleep 3
+            Start-Process $exe; Start-Sleep 6
+            Get-Process screen-short,msedgewebview2 -EA SilentlyContinue | % { "$($_.ProcessName) $($_.Id) '$($_.MainWindowTitle)'" }
+            Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | ? { $_.CommandLine -notmatch '--type=' } | % { "CMD $($_.CommandLine)" }
+            try { "JSON " + (Invoke-WebRequest http://127.0.0.1:9333/json -TimeoutSec 3).Content } catch { "JSON lỗi $_" }
+            Get-Content "err-$mode.txt","$env:SCREENSHORT_DATA\errors.log" -EA SilentlyContinue
+            Shot "$mode-history"
+            Start-Process $exe --capture=region; Start-Sleep 5; Shot "$mode-region"
+            "exited: $($p.HasExited)"; if (!$p.HasExited) { taskkill /PID $p.Id /T /F }; Start-Sleep 1
+          }
