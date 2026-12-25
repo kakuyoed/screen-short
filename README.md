@@ -4,8 +4,9 @@ App chụp màn hình cho Windows và Mac: chụp, sửa ngay tại chỗ, lấy
 
 ## Cài đặt
 
-1. Vào [tab Actions](https://github.com/kakuyoed/screen-short/actions/workflows/build.yml?query=branch%3Amain), mở lần chạy trên cùng. Bạn cần đăng nhập GitHub.
-2. Kéo xuống mục **Artifacts**, tải `ScreenShort-Windows` hoặc `ScreenShort-Mac`, giải nén rồi mở file bên trong. Không thấy file cần tìm thì mở lần chạy cũ hơn.
+**[Tải cho Windows](https://github.com/kakuyoed/screen-short/releases/latest/download/ScreenShort-Setup.exe)**, mở file vừa tải rồi làm theo hướng dẫn. Các bản trước nằm ở [trang Releases](https://github.com/kakuyoed/screen-short/releases).
+
+Bản cho Mac chưa có trên trang tải vì chưa được thử trên máy thật.
 
 **Đang dùng bản 1 (file cài hơn 100 MB)?** Gỡ bản cũ trong **Cài đặt > Ứng dụng** của Windows trước, vì hai bản giành nhau phím tắt. Cài đặt và lịch sử ảnh tự chuyển sang bản mới.
 

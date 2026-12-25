@@ -61,6 +61,31 @@ jobs:
           path: shots
           if-no-files-found: ignore
 
+  # Qua hết bài thử thì đăng bản mới lên trang tải. Mỗi số phiên bản chỉ đăng một lần:
+  # muốn ra bản mới thì tăng version trong package.json, tauri.conf.json và Cargo.toml.
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ScreenShort-Windows
+          path: cai
+      - name: Đăng bản mới
+        run: |
+          tag="v$(jq -r .version src-tauri/tauri.conf.json)"
+          if gh release view "$tag" > /dev/null 2>&1; then echo "$tag đã có"; exit 0; fi
+          # Tên file không đổi để link tải dùng được mãi
+          mv cai/*.exe ScreenShort-Setup.exe
+          gh release create "$tag" ScreenShort-Setup.exe --target "$GITHUB_SHA" --title "Screen Short ${tag#v}" --notes-file .github/release.md
+
   build-mac:
     runs-on: macos-latest
     timeout-minutes: 45
